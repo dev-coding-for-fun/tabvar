@@ -182,7 +182,7 @@ Cloudflare Workers Builds deploys pushes to `master` (`npm run build`, then `npx
 - Use Node.js `24.15.0` from `.nvmrc` (supported range: `>=22.22.0`) and npm `11.12.1` from `package.json`.
 - Run `npm ci` from the repository root to install dependencies from `package-lock.json`. Use npm for dependency changes and keep the lockfile in sync. `.npmrc` configures `legacy-peer-deps=true`.
 - Run `npm run verify` before completing a task; it runs both typecheck and tests. Use focused tests during implementation, and run lint or build when changes affect lint configuration or bundling/runtime integration, respectively.
-- Deployment commands and `build:cloudflare` can affect Cloudflare resources; use `npm run build` for local build validation.
+- Deployment and remote D1 commands can affect Cloudflare resources; use `npm run build` for local build validation.
 
 | Purpose | Command | Notes |
 | :--- | :--- | :--- |

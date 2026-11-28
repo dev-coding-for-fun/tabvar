@@ -16,7 +16,6 @@
       "ES2022"
     ],
     "types": [
-      "@react-router/cloudflare",
       "vite/client"
     ],
     "isolatedModules": true,
