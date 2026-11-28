@@ -39,7 +39,7 @@ Repository guidance for **demofinder** (also known as **tabvar**).
 | Layer | Technology | Details |
 | :--- | :--- | :--- |
 | **Framework** | React Router v8 | SSR enabled (`react-router.config.ts`), Vite-powered, SingleFetch mode |
-| **Runtime** | Cloudflare Workers with Static Assets | Edge runtime (`nodejs_compat` compatibility flag, migrating from Pages) |
+| **Runtime** | Cloudflare Workers with Static Assets | Edge runtime (`nodejs_compat` compatibility flag), deployed via Cloudflare Workers Builds |
 | **Database** | Cloudflare D1 | Serverless SQLite managed via Wrangler and queried via **Kysely** |
 | **Storage** | Cloudflare R2 | S3-compatible bucket for topos and issue attachments |
 | **UI** | Mantine v9 | `@mantine/core`, `@mantine/dates`, `@mantine/tiptap`, Tabler Icons, Mapbox GL |
@@ -173,7 +173,7 @@ npm run typegen
   ```
 
 ### Production Migrations
-Production migrations are automated in CI during Cloudflare Pages builds (`npm run build:cloudflare`), executing `scripts/apply-production-d1-migrations.mjs`. **Never** run remote production migrations without explicit human approval.
+Cloudflare Workers Builds deploys pushes to `master` (`npm run build`, then `npx wrangler deploy`) and does **not** apply D1 migrations. Production migrations are applied manually with `npm run db:migrate:production`, before deploying code that depends on them. **Never** run remote production migrations without explicit human approval.
 
 ---
 

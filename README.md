@@ -93,19 +93,20 @@ See [.agents/skills/d1-migration/SKILL.md](.agents/skills/d1-migration/SKILL.md)
 The top level of `wrangler.json` is the production Worker (`tabvar`). Don't add remote or
 `-dev` bindings there.
 
-Deploy the Worker manually with:
+Cloudflare Workers Builds (configured in the Cloudflare dashboard) deploys every push to
+`master` by running `npm run build` and then `npx wrangler deploy`. To deploy manually from a
+local checkout, run:
 
 ```sh
 npm run deploy:worker
 ```
 
-The Cloudflare Pages deploy (`.github/workflows/deploy.yml`) is still in place while the
-project moves from Pages to Workers. It runs `npm run build:cloudflare`, which builds and,
-only when `RUN_PRODUCTION_MIGRATIONS=true`, applies D1 migrations to production with
-`scripts/apply-production-d1-migrations.mjs`. That needs `CLOUDFLARE_ACCOUNT_ID` and
-`CLOUDFLARE_API_TOKEN`. In CI, migrations run only when the workflow is dispatched manually
-with `run_migrations: true`. If they fail, the build exits non-zero and the previous deployment
-keeps serving.
+Deploys don't apply D1 migrations. Apply production migrations by hand, before deploying code
+that depends on them:
 
-Never run remote production migrations (`npm run db:migrate:production`) without explicit
-approval.
+```sh
+npx wrangler d1 migrations list DB --remote   # show unapplied migrations
+npm run db:migrate:production                 # apply them
+```
+
+Never run remote production migrations without explicit approval.
