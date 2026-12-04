@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { data, Form, Link, useActionData, useLoaderData, useNavigation } from "react-router";
 import type { ActionFunctionArgs, HeadersFunction, LoaderFunctionArgs, MetaFunction } from "react-router";
-import { Alert, Anchor, Badge, Button, Container, Group, Paper, SimpleGrid, Text, Title } from "@mantine/core";
+import { Alert, Anchor, Badge, Button, Container, Group, Paper, SimpleGrid, Stack, Text, Title } from "@mantine/core";
 import { IconArrowDown, IconArrowRight, IconCheck, IconCircleCheckFilled } from "@tabler/icons-react";
 import { sql } from "kysely";
 import nomineeCopy from "../../docs/golden-crowbar-2026-nominees.md?raw";
@@ -155,7 +155,10 @@ export default function GoldenCrowbar() {
     {ready && isOpen && vote === null && <Text size="sm" mt="md">One vote per signed-in account. Once cast, your vote is final.</Text>}
     {ready && isOpen && !signedIn && <Button component={Link} to="/login?redirectTo=%2Fgoldencrowbar" fullWidth mt="md" color={CROWBAR_GOLD} autoContrast>Sign in to vote</Button>}
     {voting && <Button component="a" href="#nominees" fullWidth mt="md" variant="default" rightSection={<IconArrowDown size={16} />}>Choose a nominee</Button>}
-    {canViewResults && <Anchor component={Link} to="/goldencrowbar/results" size="sm" mt="md" display="inline-block">View voting results</Anchor>}
+    {canViewResults && <Stack gap={4} mt="md" align="flex-start">
+      <Anchor component={Link} to="/goldencrowbar/results" size="sm">View voting results</Anchor>
+      <Anchor component={Link} to="/goldencrowbar/announce" size="sm">Go to Announcement</Anchor>
+    </Stack>}
   </Paper>;
 
   return <main className="crowbar-page">
