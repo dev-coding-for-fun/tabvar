@@ -1,6 +1,7 @@
 // @vitest-environment node
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createCookieSessionStorage } from "react-router";
 import { createContext, createGetRequest, createMockDb, createRouteArgs, createUser } from "~/test/helpers";
 
 const mocks = vi.hoisted(() => ({
@@ -34,7 +35,14 @@ vi.mock("@coji/remix-auth-google", () => {
   return { GoogleStrategy };
 });
 
-import { createUserSession, getAuthenticator, logout, requireUser } from "./auth.server";
+import {
+  ADMIN_SESSION_MAX_AGE_SECONDS,
+  createUserSession,
+  getAuthenticator,
+  getSessionUser,
+  logout,
+  requireUser,
+} from "./auth.server";
 
 function setCookieHeaders(response: Response) {
   const headers = response.headers as Headers & { getSetCookie?: () => string[] };
@@ -55,6 +63,10 @@ function sessionCookieFrom(response: Response) {
 describe("auth.server session helpers", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it("creates a session and redirects to the requested path", async () => {
@@ -180,6 +192,109 @@ describe("auth.server session helpers", () => {
     expect(response.headers.get("Location")).toBe("/login");
     expect(setCookieHeaders(response).join(", ")).toContain("_session=;");
     expect(setCookieHeaders(response).join(", ")).toContain("Expires=Thu, 01 Jan 1970");
+  });
+
+  it("limits admin sessions to 4 hours via both cookie Max-Age and server-side expiry", async () => {
+    vi.useFakeTimers();
+    const start = new Date("2026-01-01T12:00:00.000Z");
+    vi.setSystemTime(start);
+
+    const context = createContext();
+    const admin = createUser({ uid: "admin-1", role: "admin" });
+    const loginResponse = await createUserSession(
+      createGetRequest("https://example.com/login"),
+      context,
+      admin,
+      "/admin"
+    );
+
+    const sessionSetCookie = setCookieHeaders(loginResponse).find((header) =>
+      header.startsWith("_session=")
+    );
+    expect(sessionSetCookie).toContain(`Max-Age=${ADMIN_SESSION_MAX_AGE_SECONDS}`);
+
+    const cookie = sessionCookieFrom(loginResponse);
+    const makeAuthedRequest = () =>
+      new Request("https://example.com/admin/query", {
+        headers: { Cookie: cookie },
+      });
+
+    // Still valid 1 ms before the 4-hour mark
+    vi.setSystemTime(new Date(start.getTime() + ADMIN_SESSION_MAX_AGE_SECONDS * 1000 - 1));
+    await expect(getSessionUser(makeAuthedRequest(), context)).resolves.toMatchObject({
+      uid: "admin-1",
+      role: "admin",
+    });
+
+    // Expired at the 4-hour mark even if the cookie is replayed
+    vi.setSystemTime(new Date(start.getTime() + ADMIN_SESSION_MAX_AGE_SECONDS * 1000));
+    await expect(getSessionUser(makeAuthedRequest(), context)).resolves.toBeNull();
+
+    await expect(
+      requireUser(
+        createRouteArgs({
+          request: makeAuthedRequest(),
+          context,
+          params: {},
+        })
+      )
+    ).rejects.toMatchObject({
+      status: 302,
+    });
+  });
+
+  it("rejects legacy admin session cookies without an embedded expiresAt", async () => {
+    const context = createContext();
+    const legacyStorage = createCookieSessionStorage({
+      cookie: {
+        name: "_session",
+        sameSite: "lax",
+        path: "/",
+        httpOnly: true,
+        secrets: [context.cloudflare.env.COOKIE_SECRET],
+      },
+    });
+    const session = await legacyStorage.getSession();
+    session.set("user", createUser({ uid: "legacy-admin", role: "admin" }));
+    const rawCookie = (await legacyStorage.commitSession(session)).split(";")[0];
+
+    const request = new Request("https://example.com/admin/query", {
+      headers: { Cookie: rawCookie },
+    });
+
+    await expect(getSessionUser(request, context)).resolves.toBeNull();
+  });
+
+  it("does not expire non-admin sessions after 4 hours", async () => {
+    vi.useFakeTimers();
+    const start = new Date("2026-01-01T12:00:00.000Z");
+    vi.setSystemTime(start);
+
+    const context = createContext();
+    for (const role of ["member", "super"] as const) {
+      const loginResponse = await createUserSession(
+        createGetRequest("https://example.com/login"),
+        context,
+        createUser({ uid: `${role}-1`, role }),
+        "/topos"
+      );
+
+      const sessionSetCookie = setCookieHeaders(loginResponse).find((header) =>
+        header.startsWith("_session=")
+      );
+      expect(sessionSetCookie).not.toContain("Max-Age=");
+
+      const request = new Request("https://example.com/topos", {
+        headers: { Cookie: sessionCookieFrom(loginResponse) },
+      });
+
+      vi.setSystemTime(new Date(start.getTime() + 30 * 24 * 60 * 60 * 1000));
+      await expect(getSessionUser(request, context)).resolves.toMatchObject({
+        uid: `${role}-1`,
+        role,
+      });
+      vi.setSystemTime(start);
+    }
   });
 });
 

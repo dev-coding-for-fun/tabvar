@@ -9,6 +9,9 @@ import { applyInviteTagsToUser } from './tags.server';
 import { getSafeRedirectTo } from './redirects';
 
 const SESSION_USER_KEY = "user";
+const SESSION_EXPIRES_AT_KEY = "expiresAt";
+export const ADMIN_SESSION_MAX_AGE_SECONDS = 4 * 60 * 60;
+const ADMIN_SESSION_MAX_AGE_MS = ADMIN_SESSION_MAX_AGE_SECONDS * 1000;
 
 type AuthenticatorOptions = {
     failureRedirect?: string;
@@ -39,7 +42,17 @@ function getSessionStorage(context: AppLoadContext) {
 export async function getSessionUser(request: Request, context: AppLoadContext): Promise<User | null> {
     const sessionStorage = getSessionStorage(context);
     const session = await sessionStorage.getSession(request.headers.get("Cookie"));
-    return session.get(SESSION_USER_KEY) as User | null ?? null;
+    const user = session.get(SESSION_USER_KEY) as User | null ?? null;
+    if (!user) return null;
+
+    if (user.role === "admin") {
+        const expiresAt = session.get(SESSION_EXPIRES_AT_KEY);
+        if (typeof expiresAt !== "number" || !Number.isFinite(expiresAt) || Date.now() >= expiresAt) {
+            return null;
+        }
+    }
+
+    return user;
 }
 
 async function findOrCreateGoogleUser(context: AppLoadContext, tokens: Parameters<typeof GoogleStrategy.userProfile>[0]) {
@@ -183,8 +196,16 @@ export async function createUserSession(
     const session = await sessionStorage.getSession(request.headers.get("Cookie"));
     session.set(SESSION_USER_KEY, user);
 
+    let commitOptions: { maxAge?: number } | undefined;
+    if (user.role === "admin") {
+        session.set(SESSION_EXPIRES_AT_KEY, Date.now() + ADMIN_SESSION_MAX_AGE_MS);
+        commitOptions = { maxAge: ADMIN_SESSION_MAX_AGE_SECONDS };
+    } else {
+        session.unset(SESSION_EXPIRES_AT_KEY);
+    }
+
     const headers = new Headers();
-    headers.append("Set-Cookie", await sessionStorage.commitSession(session));
+    headers.append("Set-Cookie", await sessionStorage.commitSession(session, commitOptions));
     headers.append("Set-Cookie", "redirectTo=; Path=/; Max-Age=0; SameSite=Lax");
 
     return redirect(getSafeRedirectTo(redirectTo) ?? "/topos", { headers });
