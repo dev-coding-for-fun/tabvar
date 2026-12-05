@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildCaptionSchedule,
   buildLoadingSchedule,
   buildMiddleCaptionPool,
+  captionAtTime,
   COMPLETE_CAPTION,
   CROWBAR_SPECS,
   DIP_CAPTION,
@@ -10,7 +12,6 @@ import {
   MIDDLE_CAPTIONS,
   OPENING_CAPTION,
   sampleProgress,
-  selectStatusCaption,
 } from "./crowbarAnnounceTimeline";
 
 function seededRandom(seed: number) {
@@ -78,21 +79,41 @@ describe("crowbarAnnounceTimeline", () => {
     expect(sampleProgress(schedule, duration + 5000)).toEqual({ progress: 100, phase: "finish", done: true });
   });
 
-  it("selects appropriate SimCity-style captions across loading phases", () => {
+  it("paces phase-aligned vote-counting captions with >= 3.5s dwell and no brief flashes", () => {
     const pool = buildMiddleCaptionPool(seededRandom(7));
     expect(pool).toHaveLength(MIDDLE_CAPTIONS.length);
     expect(new Set(pool)).toEqual(new Set(MIDDLE_CAPTIONS));
 
-    expect(selectStatusCaption({ progress: 5, phase: "sprint", done: false }, 500, pool)).toBe(OPENING_CAPTION);
-    expect(selectStatusCaption({ progress: 33, phase: "dip", done: false }, 4000, pool)).toBe(DIP_CAPTION);
-    expect(selectStatusCaption({ progress: 99.7, phase: "limbo", done: false }, 24000, pool)).toBe(LIMBO_CAPTIONS[0]);
-    expect(selectStatusCaption({ progress: 98.5, phase: "limbo", done: false }, 21000, pool)).toBe(LIMBO_CAPTIONS[1]);
-    expect(selectStatusCaption({ progress: 100, phase: "finish", done: true }, 29000, pool)).toBe(COMPLETE_CAPTION);
+    for (const seed of [1, 7, 42, 2026, 99999]) {
+      const schedule = buildLoadingSchedule(seededRandom(seed));
+      const duration = getScheduleDurationMs(schedule);
+      const cues = buildCaptionSchedule(schedule, seededRandom(seed + 1));
 
-    const midCaption1 = selectStatusCaption({ progress: 55, phase: "burst", done: false }, 5000, pool);
-    const midCaption2 = selectStatusCaption({ progress: 65, phase: "crawl", done: false }, 7500, pool);
-    expect(MIDDLE_CAPTIONS).toContain(midCaption1);
-    expect(MIDDLE_CAPTIONS).toContain(midCaption2);
-    expect(midCaption1).not.toBe(midCaption2);
+      expect(cues[0].startMs).toBe(0);
+      expect(cues[0].text).toBe(OPENING_CAPTION);
+      expect(cues[cues.length - 1].text).toBe(COMPLETE_CAPTION);
+
+      // Every pre-completion caption must be contiguous, unique, and stay readable (>= 3.5s)
+      const preFinish = cues.slice(0, -1);
+      const seen = new Set<string>();
+      for (let i = 0; i < preFinish.length; i++) {
+        const cue = preFinish[i];
+        expect(cue.endMs - cue.startMs).toBeGreaterThanOrEqual(3500);
+        expect(seen.has(cue.text)).toBe(false);
+        seen.add(cue.text);
+        expect(cues[i + 1].startMs).toBe(cue.endMs);
+      }
+
+      // Dip and limbo captions appear in their respective phases
+      const dipIndex = schedule.findIndex((w) => w.phase === "dip");
+      const dipMidMs = (schedule[dipIndex - 1].timeMs + schedule[dipIndex].timeMs) / 2;
+      expect(captionAtTime(cues, dipMidMs)).toBe(DIP_CAPTION);
+
+      const limboIndex = schedule.findIndex((w) => w.phase === "limbo");
+      const limboStart = schedule[limboIndex - 1].timeMs;
+      expect(captionAtTime(cues, limboStart + 500)).toBe(LIMBO_CAPTIONS[0]);
+      expect(captionAtTime(cues, duration - 500)).toBe(LIMBO_CAPTIONS[1]);
+      expect(captionAtTime(cues, duration)).toBe(COMPLETE_CAPTION);
+    }
   });
 });

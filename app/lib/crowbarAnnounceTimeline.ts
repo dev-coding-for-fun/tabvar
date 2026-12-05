@@ -92,38 +92,32 @@ export const CROWBAR_SPECS: readonly CrowbarSpec[] = [
   },
 ];
 
-export const OPENING_CAPTION = "Reticulating limestone splines...";
+export const OPENING_CAPTION = "Reticulating ballot splines...";
 export const DIP_CAPTION = "Recounting ballots stuck together with climbing chalk...";
 export const LIMBO_CAPTIONS = [
-  "Double-checking that 99.9% really means 99.9%...",
   "Waiting for the final ballot to finish the descent...",
+  "Double-checking that 99.9% really means 99.9%...",
 ] as const;
 export const COMPLETE_CAPTION = "Ballots certified! Ready to reveal the 2026 Runner-Up.";
 
 export const MIDDLE_CAPTIONS: readonly string[] = [
-  "Weighing solid gold ballot box...",
+  "Weighing the solid gold ballot box...",
   "Brushing chalk off hanging chads...",
-  "Applying 5.10d sandbagging calibration curve...",
-  "Auditing secret crag GPS coordinates...",
   "Checking if anyone voted for themselves twice...",
-  "Torquing virtual 1/2-inch stainless sleeve bolts...",
-  "Bribing Bow Valley marmots for quorum certification...",
+  "Bribing Bow Valley marmots to certify quorum...",
   "Prying loose blocks off the tally sheet...",
-  "Polishing 24-karat trophy with expired Clif Bar wrapper...",
-  "Cross-referencing Highway 1 approach times...",
-  "Converting tallies from UIAA to Yosemite Decimal System...",
-  "Resolving ties via simulated thumb-wrestling...",
-  "Sorting single-pitch votes from alpine epics...",
-  "Consulting ancient guidebooks for tiebreaker precedents...",
-  "Verifying all retrofits were stainless and not plated...",
-  "Debating whether that last pitch really needed a bolt...",
-  "Untangling 70-meter ballot tape at the belay station...",
-  "Inspecting anchor chains for premature wear...",
-  "Recalculating approach hike elevation gain...",
-  "Asking the Parks wildlife team to sign off on quorum...",
-  "Filtering out votes cast from a hanging stance...",
-  "Warming up the ceremonial confetti cannons...",
+  "Converting vote totals from UIAA to Yosemite Decimal...",
+  "Resolving close ties via simulated thumb-wrestling...",
+  "Consulting ancient guidebooks for tiebreaker precedent...",
+  "Untangling 70 meters of paper ballot tape...",
+  "Filtering out ballots cast from a hanging belay...",
 ];
+
+export interface CaptionCue {
+  startMs: number;
+  endMs: number;
+  text: string;
+}
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
@@ -255,7 +249,7 @@ export function sampleProgress(
 }
 
 /**
- * Returns a shuffled copy of the middle SimCity-style captions.
+ * Returns a shuffled copy of the curated vote-counting captions.
  */
 export function buildMiddleCaptionPool(random: () => number = Math.random): string[] {
   const pool = [...MIDDLE_CAPTIONS];
@@ -266,21 +260,89 @@ export function buildMiddleCaptionPool(random: () => number = Math.random): stri
   return pool;
 }
 
+const TARGET_CAPTION_DWELL_MS = 5200;
+
 /**
- * Picks the appropriate SimCity-style status caption for the current loading phase and elapsed time.
+ * Builds contiguous, phase-aligned caption cues directly from `schedule` so every
+ * loading message stays on screen for ~4-6 seconds with zero sub-second boundary flashes.
  */
-export function selectStatusCaption(
-  sample: ProgressSample,
-  elapsedMs: number,
-  middlePool: readonly string[]
-): string {
-  if (sample.done || sample.phase === "finish") return COMPLETE_CAPTION;
-  if (sample.phase === "dip") return DIP_CAPTION;
-  if (elapsedMs < 2600) return OPENING_CAPTION;
-  if (sample.phase === "limbo") {
-    return sample.progress >= 99.6 ? LIMBO_CAPTIONS[0] : LIMBO_CAPTIONS[1];
+export function buildCaptionSchedule(
+  schedule: readonly ProgressWaypoint[],
+  random: () => number = Math.random
+): CaptionCue[] {
+  const finishMs = getScheduleDurationMs(schedule);
+  if (finishMs <= 0) {
+    return [{ startMs: 0, endMs: Infinity, text: COMPLETE_CAPTION }];
   }
-  if (!middlePool.length) return OPENING_CAPTION;
-  const slot = Math.floor((elapsedMs - 2600) / 2600) % middlePool.length;
-  return middlePool[Math.max(0, slot)];
+
+  const pool = buildMiddleCaptionPool(random);
+  let poolIndex = 0;
+  const nextMiddle = () => pool[poolIndex++ % pool.length] ?? OPENING_CAPTION;
+
+  const dipIndex = schedule.findIndex((w) => w.phase === "dip");
+  const limboIndex = schedule.findIndex((w) => w.phase === "limbo");
+
+  const dipStart = dipIndex > 0 ? schedule[dipIndex - 1].timeMs : null;
+  // Hold the recount caption through the dip and its immediate post-dip recovery stall.
+  const dipEnd =
+    dipIndex > 0
+      ? (schedule[dipIndex + 1]?.phase === "stall"
+          ? schedule[dipIndex + 1].timeMs
+          : schedule[dipIndex].timeMs)
+      : null;
+  const limboStart = limboIndex > 0 ? schedule[limboIndex - 1].timeMs : finishMs;
+
+  const cues: CaptionCue[] = [];
+  const pushSpan = (startMs: number, endMs: number, texts: readonly string[]) => {
+    const span = endMs - startMs;
+    if (span <= 0 || !texts.length) return;
+    const step = span / texts.length;
+    texts.forEach((text, index) => {
+      cues.push({
+        startMs: Math.round(startMs + index * step),
+        endMs: Math.round(index === texts.length - 1 ? endMs : startMs + (index + 1) * step),
+        text,
+      });
+    });
+  };
+
+  if (dipStart !== null && dipEnd !== null && dipStart > 0 && dipEnd < limboStart) {
+    // 1. Opening beat + optional middle caption cleanly split before the recount dip
+    const preDipSlots = dipStart >= 7000 ? [OPENING_CAPTION, nextMiddle()] : [OPENING_CAPTION];
+    pushSpan(0, dipStart, preDipSlots);
+
+    // 2. Recount caption anchored cleanly to the dip + immediate stall
+    pushSpan(dipStart, dipEnd, [DIP_CAPTION]);
+
+    // 3. Main vote-counting pool evenly paced at ~5s per caption until 99% limbo
+    const middleSpan = limboStart - dipEnd;
+    const middleCount = Math.max(1, Math.min(pool.length - poolIndex, Math.round(middleSpan / TARGET_CAPTION_DWELL_MS)));
+    const middleTexts = Array.from({ length: middleCount }, () => nextMiddle());
+    pushSpan(dipEnd, limboStart, middleTexts);
+  } else {
+    const mainCount = Math.max(1, Math.round(limboStart / TARGET_CAPTION_DWELL_MS));
+    const texts = [OPENING_CAPTION, ...Array.from({ length: Math.max(0, mainCount - 1) }, () => nextMiddle())];
+    pushSpan(0, limboStart, texts);
+  }
+
+  // 4. Final 99% limbo split evenly across the two limbo captions
+  if (finishMs > limboStart) {
+    pushSpan(limboStart, finishMs, LIMBO_CAPTIONS);
+  }
+
+  // 5. Certified completion caption at 100%
+  cues.push({ startMs: finishMs, endMs: Infinity, text: COMPLETE_CAPTION });
+  return cues;
+}
+
+/**
+ * Returns the active SimCity-style status caption for `elapsedMs`.
+ */
+export function captionAtTime(cues: readonly CaptionCue[], elapsedMs: number): string {
+  if (!cues.length) return OPENING_CAPTION;
+  if (elapsedMs <= 0) return cues[0].text;
+  for (let i = cues.length - 1; i >= 0; i--) {
+    if (elapsedMs >= cues[i].startMs) return cues[i].text;
+  }
+  return cues[0].text;
 }

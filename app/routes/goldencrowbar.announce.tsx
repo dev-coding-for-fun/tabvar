@@ -24,11 +24,12 @@ import nomineeCopy from "../../docs/golden-crowbar-2026-nominees.md?raw";
 import { GoldConfetti } from "~/components/GoldConfetti";
 import { GoldenCrowbarBlueprint } from "~/components/GoldenCrowbarBlueprint";
 import {
+  buildCaptionSchedule,
   buildLoadingSchedule,
-  buildMiddleCaptionPool,
+  captionAtTime,
+  COMPLETE_CAPTION,
   OPENING_CAPTION,
   sampleProgress,
-  selectStatusCaption,
   type LoadingPhase,
   type ProgressSample,
 } from "~/lib/crowbarAnnounceTimeline";
@@ -235,7 +236,7 @@ export default function GoldenCrowbarAnnounce() {
       elapsedMs: prev.elapsedMs,
       specsElapsedMs: prev.specsElapsedMs,
       sample: { progress: 100, phase: "finish", done: true },
-      caption: selectStatusCaption({ progress: 100, phase: "finish", done: true }, prev.elapsedMs, []),
+      caption: COMPLETE_CAPTION,
     }));
     setStage("ready");
   }, []);
@@ -311,7 +312,7 @@ export default function GoldenCrowbarAnnounce() {
     if (stage !== "loading") return;
 
     const schedule = buildLoadingSchedule();
-    const captionPool = buildMiddleCaptionPool();
+    const captionSchedule = buildCaptionSchedule(schedule);
 
     let frame = 0;
     const start = performance.now();
@@ -332,7 +333,7 @@ export default function GoldenCrowbarAnnounce() {
       }
 
       const sample = sampleProgress(schedule, elapsedMs);
-      const caption = selectStatusCaption(sample, elapsedMs, captionPool);
+      const caption = sample.done ? COMPLETE_CAPTION : captionAtTime(captionSchedule, elapsedMs);
       const specsElapsedMs =
         specsStartMsRef.current === null ? 0 : Math.max(0, elapsedMs - specsStartMsRef.current);
       setFrameState({ elapsedMs, specsElapsedMs, sample, caption });
