@@ -34,7 +34,7 @@ export default function GoldenCrowbarResults() {
   const { campaign, candidates, total } = useLoaderData<typeof loader>();
   return <Container size="md" py="xl">
     <Stack gap="lg">
-      <Text><Link to="/goldencrowbar">← Back to the ballot</Link></Text>
+      <Text><Link to="/goldencrowbar">← Back to Golden Crowbar</Link></Text>
       <div>
         <Text c="dimmed" size="sm">ADMINISTRATOR VIEW</Text>
         <Title order={1}>{campaign.name}: voting results</Title>

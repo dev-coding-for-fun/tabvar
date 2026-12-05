@@ -102,6 +102,7 @@
 
 .crowbar-winner { border-left: 4px solid var(--crowbar-gold); }
 .crowbar-winner.is-runner-up { border-left-color: var(--mantine-color-gray-5); }
+.crowbar-winner-desc { color: var(--mantine-color-gray-8); line-height: 1.6; }
 .crowbar-winner ul { margin: 6px 0 0; padding-left: 20px; line-height: 1.6; }
 .crowbar-winner li + li { margin-top: 4px; }
 
