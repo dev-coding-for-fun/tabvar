@@ -1,6 +1,5 @@
 import { Container, Divider, Text } from "@mantine/core";
 import type { MetaFunction } from "react-router";
-import { CrowbarDancer } from "~/components/CrowbarDancer";
 import { GoldenCrowbarAwardSection } from "~/components/GoldenCrowbarAwardSection";
 import { GoldenCrowbarHero } from "~/components/GoldenCrowbarHero";
 import { AWARD_2025, AWARD_2026 } from "~/lib/goldenCrowbar";
@@ -22,11 +21,7 @@ export default function GoldenCrowbarWinners() {
       <GoldenCrowbarHero year="Winners" intro={PAGE_DESCRIPTION} />
 
       <Container size="lg" py={48}>
-        <GoldenCrowbarAwardSection
-          award={AWARD_2026}
-          showHeading
-          headingAside={<CrowbarDancer className="crowbar-dancer" />}
-        />
+        <GoldenCrowbarAwardSection award={AWARD_2026} showHeading />
 
         <Divider my={48} />
 

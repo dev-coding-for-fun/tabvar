@@ -31,8 +31,6 @@ export const loader: LoaderFunction = async ({ context }) => {
       .filter((crag): crag is { slug: string } => Boolean(crag.slug))
       .map((crag) => urlEntry(`/topos/${encodeURIComponent(crag.slug)}`)),
     urlEntry("/goldencrowbar"),
-    urlEntry("/goldencrowbar/2025"),
-    urlEntry("/goldencrowbar/winner"),
   ];
 
   const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`;

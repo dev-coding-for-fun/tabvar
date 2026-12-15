@@ -15,8 +15,4 @@ test("visitors can view the 2026 and 2025 Golden Crowbar winners without voting 
   await expect(page.getByRole("radio")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Cast my vote" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Sign in to vote" })).toHaveCount(0);
-
-  await page.goto("/goldencrowbar/2025");
-  await expect(page.getByRole("heading", { level: 1, name: "Golden Crowbar 2025" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "← All Golden Crowbar winners" })).toHaveAttribute("href", "/goldencrowbar");
 });

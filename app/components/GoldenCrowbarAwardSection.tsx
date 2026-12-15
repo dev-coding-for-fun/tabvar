@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { Badge, Group, Paper, Stack, Text, Title } from "@mantine/core";
 import { IconMedal, IconTrophy } from "@tabler/icons-react";
 import { CROWBAR_GOLD } from "~/components/GoldenCrowbarHero";
@@ -44,16 +43,13 @@ function WorkList({ title, items }: { title: string; items: string[] }) {
 
 interface GoldenCrowbarAwardSectionProps {
   award: GoldenCrowbarAward;
-  /** Optional heading shown above the winner cards (omitted on single-year pages where the hero carries the year). */
+  /** Optional heading shown above the winner cards. */
   showHeading?: boolean;
-  /** Optional decorative element shown beside the section heading. */
-  headingAside?: ReactNode;
 }
 
 export function GoldenCrowbarAwardSection({
   award,
   showHeading = false,
-  headingAside,
 }: GoldenCrowbarAwardSectionProps) {
   const winnerHeadingOrder = showHeading ? 3 : 2;
   const nomineesHeadingOrder = showHeading ? 3 : 2;
@@ -70,7 +66,6 @@ export function GoldenCrowbarAwardSection({
               {award.subtitle}
             </Text>
           </div>
-          {headingAside}
         </div>
       )}
 
