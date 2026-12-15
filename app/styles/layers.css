@@ -1,0 +1,5 @@
+/* Explicit cascade layer order so Mantine v9 (@layer mantine) and Tailwind v4 coexist cleanly:
+ * - @layer mantine overrides Tailwind's @layer base (Preflight) on legacy Mantine routes.
+ * - @layer components and @layer utilities override @layer mantine on v2 shadcn/Tailwind routes.
+ */
+@layer theme, base, mantine, components, utilities;

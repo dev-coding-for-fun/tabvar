@@ -199,4 +199,62 @@ describe("api.search loader", () => {
       expect(results[0]).toMatchObject({ type: "route", routeName: "Cougar Bait" });
     });
   });
+
+  describe("CORS headers for tabvar.org", () => {
+    function createRequestWithOrigin(url: string, origin: string) {
+      const request = createGetRequest(url);
+      const headers = new Headers(request.headers);
+      headers.set("Origin", origin);
+      Object.defineProperty(request, "headers", { value: headers });
+      return request;
+    }
+
+    function readHeaders(response: unknown): Headers {
+      if (response && typeof response === "object" && "init" in response && response.init && typeof response.init === "object" && "headers" in response.init) {
+        return new Headers((response.init as { headers?: HeadersInit }).headers);
+      }
+      return new Headers();
+    }
+
+    it("adds Access-Control-Allow-Origin for https://tabvar.org", async () => {
+      const db = createMockDb({ select: [{ execute: [] }, {}, {}] });
+      mocks.getDB.mockReturnValue(db);
+
+      const response = await loader(createRouteArgs({
+        request: createRequestWithOrigin("https://app.tabvar.org/api/search?query=ace&searchMode=allObjects", "https://tabvar.org"),
+        context: createContext({ ENVIRONMENT: "production" }),
+        params: {},
+      }));
+
+      const headers = readHeaders(response);
+      expect(headers.get("Access-Control-Allow-Origin")).toBe("https://tabvar.org");
+      expect(headers.get("Vary")).toBe("Origin");
+    });
+
+    it("allows localhost origins only outside production and rejects untrusted origins", async () => {
+      mocks.getDB.mockReturnValue(createMockDb({ select: [{ execute: [] }] }));
+      const devResp = await loader(createRouteArgs({
+        request: createRequestWithOrigin("https://app.tabvar.org/api/search?query=ace", "http://localhost:4321"),
+        context: createContext({ ENVIRONMENT: "dev" }),
+        params: {},
+      }));
+      expect(readHeaders(devResp).get("Access-Control-Allow-Origin")).toBe("http://localhost:4321");
+
+      mocks.getDB.mockReturnValue(createMockDb({ select: [{ execute: [] }] }));
+      const prodLocalhost = await loader(createRouteArgs({
+        request: createRequestWithOrigin("https://app.tabvar.org/api/search?query=ace", "http://localhost:4321"),
+        context: createContext({ ENVIRONMENT: "production" }),
+        params: {},
+      }));
+      expect(readHeaders(prodLocalhost).get("Access-Control-Allow-Origin")).toBeNull();
+
+      mocks.getDB.mockReturnValue(createMockDb({ select: [{ execute: [] }] }));
+      const untrusted = await loader(createRouteArgs({
+        request: createRequestWithOrigin("https://app.tabvar.org/api/search?query=ace", "https://evil.example"),
+        context: createContext({ ENVIRONMENT: "production" }),
+        params: {},
+      }));
+      expect(readHeaders(untrusted).get("Access-Control-Allow-Origin")).toBeNull();
+    });
+  });
 });

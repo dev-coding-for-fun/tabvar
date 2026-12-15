@@ -36,7 +36,8 @@
     "TOPOS_BUCKET_NAME": "tabvar-topos",
     "MISC_BUCKET_NAME": "tabvar-misc",
     "TOPOBUILDER_RETURN_TO_ALLOWLIST": "topobuilder:",
-    "AUTH_FROM_EMAIL": "auth@app.tabvar.org"
+    "AUTH_FROM_EMAIL": "auth@app.tabvar.org",
+    "UI_V2_SURFACES": ""
   },
   "send_email": [
     {
@@ -81,7 +82,8 @@
         "TOPOS_BUCKET_NAME": "tabvar-topos-dev",
         "MISC_BUCKET_NAME": "tabvar-misc-dev",
         "TOPOBUILDER_RETURN_TO_ALLOWLIST": "topobuilder:,http://localhost:8081,http://localhost:19006",
-        "AUTH_FROM_EMAIL": "auth@app.tabvar.org"
+        "AUTH_FROM_EMAIL": "auth@app.tabvar.org",
+        "UI_V2_SURFACES": ""
       },
       "send_email": [
         {

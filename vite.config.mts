@@ -1,5 +1,6 @@
 import { reactRouter } from "@react-router/dev/vite";
 import { cloudflare } from "@cloudflare/vite-plugin";
+import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vitest/config";
 import { sentryReactRouter } from "@sentry/react-router";
 
@@ -28,7 +29,7 @@ const config = defineConfig(async (configEnv) => {
       include: ["mapbox-gl"],
     },
     plugins: [
-      ...(!isTest ? [cloudflare({ viteEnvironment: { name: "ssr" } }), reactRouter()] : []),
+      ...(!isTest ? [tailwindcss(), cloudflare({ viteEnvironment: { name: "ssr" } }), reactRouter()] : []),
       ...(await sentryReactRouter({
         authToken: process.env.SENTRY_AUTH_TOKEN,
         org: "tabvar-k0",

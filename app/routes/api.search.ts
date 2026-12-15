@@ -4,13 +4,47 @@ import { sql } from 'kysely';
 import { getDB } from '~/lib/db';
 import type { RouteSearchResults } from '~/lib/models';
 
+const ALLOWED_CORS_ORIGINS = new Set([
+    'https://tabvar.org',
+    'https://www.tabvar.org',
+]);
+
+function getCorsHeaders(request: Request, environment?: string): HeadersInit | undefined {
+    const origin = request.headers.get('Origin');
+    if (!origin) return undefined;
+
+    const isAllowedProd = ALLOWED_CORS_ORIGINS.has(origin);
+    const isAllowedDev =
+        environment !== 'production' &&
+        /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+
+    if (!isAllowedProd && !isAllowedDev) return undefined;
+
+    return {
+        'Access-Control-Allow-Origin': origin,
+        'Access-Control-Allow-Methods': 'GET, OPTIONS',
+        'Vary': 'Origin',
+    };
+}
+
 export const loader = async ({ request, context }: LoaderFunctionArgs) => {
+    const corsHeaders = getCorsHeaders(request, context.cloudflare.env.ENVIRONMENT);
+    const respond = <T,>(payload: T, status?: number) => {
+        if (status !== undefined || corsHeaders) {
+            return data(payload, {
+                ...(status !== undefined ? { status } : {}),
+                ...(corsHeaders ? { headers: corsHeaders } : {}),
+            });
+        }
+        return payload;
+    };
+
     const url = new URL(request.url);
     const searchMode = url.searchParams.get('searchMode') || 'global';
     const limit: number = Number(url.searchParams.get('limit')) || 10;
     const query = url.searchParams.get('query')?.replace(/[^a-zA-Z0-9\s]/g, '').trim() || null;
     if (!query) {
-        return data({ error: 'parameter <query> is required' }, { status: 400 });
+        return respond({ error: 'parameter <query> is required' }, 400);
     }
     const db = getDB(context);
 
@@ -73,7 +107,7 @@ export const loader = async ({ request, context }: LoaderFunctionArgs) => {
                 )
                 .limit(limit)
                 .execute();
-            return results;
+            return respond(results);
         case 'routesOnly':
             results = await db.selectFrom('route_search')
                 .where(sql`route_search`, 'match', `name:${query}*`)
@@ -94,7 +128,7 @@ export const loader = async ({ request, context }: LoaderFunctionArgs) => {
                 .orderBy(sql`rank`)
                 .limit(limit)
                 .execute();
-            return results;
+            return respond(results);
 
         case 'global':
             results = await db.selectFrom('route_search')
@@ -116,10 +150,8 @@ export const loader = async ({ request, context }: LoaderFunctionArgs) => {
                 .orderBy(sql`rank`)
                 .limit(limit)
                 .execute();
-            return results;
+            return respond(results);
         default:
-            return data({ error: 'optional parameter <searchMode> must be one of: allObjects, routesOnly, or global (default)' }, {
-                status: 400
-            });
+            return respond({ error: 'optional parameter <searchMode> must be one of: allObjects, routesOnly, or global (default)' }, 400);
     }
 };

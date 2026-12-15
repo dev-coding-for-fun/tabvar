@@ -94,6 +94,34 @@ module.exports = {
       }
     },
 
+    // New UI layer (app/ui): strictly isolated from Mantine and legacy components.
+    {
+      files: ["app/ui/**/*.{ts,tsx}"],
+      rules: {
+        "no-restricted-imports": [
+          "error",
+          {
+            paths: [
+              {
+                name: "mantine-datatable",
+                message: "app/ui must stay isolated from Mantine. Use Tailwind + shadcn/ui primitives instead.",
+              },
+            ],
+            patterns: [
+              {
+                group: ["@mantine/*"],
+                message: "app/ui must stay isolated from Mantine. Use Tailwind + shadcn/ui primitives instead.",
+              },
+              {
+                group: ["~/components/*", "~/legacy/*"],
+                message: "Do not import legacy components into app/ui. Rebuild in app/ui/ or extract pure logic to app/lib/ or app/contexts/.",
+              },
+            ],
+          },
+        ],
+      },
+    },
+
     // Node
     {
       files: [".eslintrc.cjs"],

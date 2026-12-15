@@ -1,0 +1,221 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "../header/header.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* TABVAR v2 design tokens (aligned with tabvar.org).
+ * Kept on :root / .dark so Radix portals mounted under <body> inherit theme tokens.
+ * Zero collision with Mantine, which prefixes all variables with --mantine-*.
+ */
+:root {
+  --background: #faf8f2;
+  --foreground: #18352b;
+  --card: #fffefa;
+  --card-foreground: #18352b;
+  --popover: #fffefa;
+  --popover-foreground: #18352b;
+  --primary: #057c41;
+  --primary-foreground: #fffefa;
+  --secondary: #efeee5;
+  --secondary-foreground: #18352b;
+  --muted: #efeee5;
+  --muted-foreground: #56655b;
+  --accent: #e7f0c4;
+  --accent-foreground: #0d241d;
+  --destructive: #a4462a;
+  --destructive-foreground: #fffefa;
+  --border: #d9d8ce;
+  --input: #c6c8be;
+  --ring: #057c41;
+
+  --chart-1: #057c41;
+  --chart-2: #c96644;
+  --chart-3: #1f4136;
+  --chart-4: #8ca843;
+  --chart-5: #56655b;
+
+  --sidebar: #efeee5;
+  --sidebar-foreground: #18352b;
+  --sidebar-primary: #057c41;
+  --sidebar-primary-foreground: #fffefa;
+  --sidebar-accent: #e7f0c4;
+  --sidebar-accent-foreground: #0d241d;
+  --sidebar-border: #d9d8ce;
+  --sidebar-ring: #057c41;
+
+  /* TABVAR domain accents */
+  --brand-lime: #d9e8a4;
+  --brand-lime-subtle: #f2f7de;
+  --brand-rust: #c96644;
+  --brand-rust-subtle: #f7e6dd;
+  --brand-ink-bar: #0d241d;
+  --brand-ink-bar-foreground: #eef2ea;
+  --brand-ink-bar-muted: #b5c7ba;
+
+  /* Climbing grade tier accents (rail + pill contrast) */
+  --grade-easy: #15803d;
+  --grade-easy-bg: #dcfce7;
+  --grade-easy-fg: #14532d;
+  --grade-moderate: #1d4ed8;
+  --grade-moderate-bg: #dbeafe;
+  --grade-moderate-fg: #1e3a8a;
+  --grade-hard: #334155;
+  --grade-hard-bg: #e2e8f0;
+  --grade-hard-fg: #0f172a;
+  --grade-elite: #b91c1c;
+  --grade-elite-bg: #fee2e2;
+  --grade-elite-fg: #7f1d1d;
+  --grade-unknown: #ca8a04;
+  --grade-unknown-bg: #fef9c3;
+  --grade-unknown-fg: #713f12;
+
+  --radius: 0.5rem;
+}
+
+.dark {
+  --background: #111412;
+  --foreground: #f2f2ee;
+  --card: #171b19;
+  --card-foreground: #f2f2ee;
+  --popover: #1e2320;
+  --popover-foreground: #f2f2ee;
+  --primary: #28a065;
+  --primary-foreground: #09150f;
+  --secondary: #212623;
+  --secondary-foreground: #e8eae6;
+  --muted: #212623;
+  --muted-foreground: #9ba39e;
+  --accent: #272e2a;
+  --accent-foreground: #f2f2ee;
+  --destructive: #e07656;
+  --destructive-foreground: #111412;
+  --border: #2a302c;
+  --input: #343c37;
+  --ring: #28a065;
+
+  --chart-1: #28a065;
+  --chart-2: #e07656;
+  --chart-3: #c9db8e;
+  --chart-4: #6ea3b5;
+  --chart-5: #9ba39e;
+
+  --sidebar: #141816;
+  --sidebar-foreground: #e8eae6;
+  --sidebar-primary: #28a065;
+  --sidebar-primary-foreground: #09150f;
+  --sidebar-accent: #212623;
+  --sidebar-accent-foreground: #f2f2ee;
+  --sidebar-border: #262c28;
+  --sidebar-ring: #28a065;
+
+  /* TABVAR domain accents */
+  --brand-lime: #d9e8a4;
+  --brand-lime-subtle: #1e291d;
+  --brand-rust: #e07656;
+  --brand-rust-subtle: #2e1d18;
+  --brand-ink-bar: #0b100e;
+  --brand-ink-bar-foreground: #eef2ea;
+  --brand-ink-bar-muted: #9ba39e;
+
+  /* Climbing grade tier accents (calibrated for dark limestone cards) */
+  --grade-easy: #4ade80;
+  --grade-easy-bg: #12291c;
+  --grade-easy-fg: #86efac;
+  --grade-moderate: #60a5fa;
+  --grade-moderate-bg: #152338;
+  --grade-moderate-fg: #93c5fd;
+  --grade-hard: #cbd5e1;
+  --grade-hard-bg: #262c32;
+  --grade-hard-fg: #e2e8f0;
+  --grade-elite: #f87171;
+  --grade-elite-bg: #32181a;
+  --grade-elite-fg: #fca5a5;
+  --grade-unknown: #facc15;
+  --grade-unknown-bg: #2e2612;
+  --grade-unknown-fg: #fde047;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --color-brand-lime: var(--brand-lime);
+  --color-brand-lime-subtle: var(--brand-lime-subtle);
+  --color-brand-rust: var(--brand-rust);
+  --color-brand-rust-subtle: var(--brand-rust-subtle);
+  --color-brand-ink-bar: var(--brand-ink-bar);
+  --color-brand-ink-bar-foreground: var(--brand-ink-bar-foreground);
+  --color-brand-ink-bar-muted: var(--brand-ink-bar-muted);
+
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Barlow Condensed", "Arial Narrow", Arial, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+  --radius-sm: calc(var(--radius) - 3px);
+  --radius-md: calc(var(--radius) - 1px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+}
+
+/* v2 document base lives in @layer components so it wins cleanly over @layer mantine
+ * while leaving legacy Mantine pages (body[data-ui="legacy"]) completely untouched.
+ */
+@layer components {
+  body[data-ui="v2"] {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body[data-ui="v2"] ::selection {
+    background-color: #d9e8a4;
+    color: #0d241d;
+  }
+
+  .font-display {
+    font-family: var(--font-display);
+  }
+}
