@@ -18,7 +18,7 @@ export const THEME_PREFERENCE_COOKIE = "tabvar_theme";
 const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
 
 export const DEFAULT_SURFACE_MODES: Record<UiSurface, SurfaceMode> = {
-  topos: "off",
+  topos: "dev",
   issues: "off",
   account: "off",
   admin: "off",
@@ -118,7 +118,7 @@ export function resolveUiState(args: {
   const theme = readThemePreference(request);
 
   const isDev = env.ENVIRONMENT === "dev";
-  const isAdmin = user?.role === "admin" || user?.role === "super";
+  const isAdmin = user?.role === "admin";
 
   const modes = {} as Record<UiSurface, SurfaceMode>;
   const canToggle = {} as Record<UiSurface, boolean>;

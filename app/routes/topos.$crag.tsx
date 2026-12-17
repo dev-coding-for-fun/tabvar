@@ -11,7 +11,6 @@ import { getAuthenticator, requireUser } from "~/lib/auth.server";
 import { PERMISSION_ERROR } from "~/lib/constants";
 import { deleteCrag, loadCragById, loadCragBySlug } from "~/lib/crag.server";
 import { getDB } from "~/lib/db";
-import { useUiSurface } from "~/lib/hooks/useUiSurface";
 import type { Crag, Route, User } from "~/lib/models";
 import {
   createRoute,
@@ -26,12 +25,9 @@ import {
   updateSectorNotes,
 } from "~/lib/sector.server";
 import { cragMetaDescription, pageTitle, publicPageMeta } from "~/lib/seo";
-import type { UiRouteHandle } from "~/lib/uiFlags";
-import { ToposPlaceholder } from "~/ui/features/topos/ToposPlaceholder";
 
-export const handle: UiRouteHandle = {
-  uiSurface: "topos",
-};
+// /topos/:crag stays on CragPageLegacy until Phase 1.4 rebuilds CragPageView,
+// so clicking any crag from the Phase 1.2 /topos explorer opens the working crag page.
 
 interface ActionResponse {
   success: boolean;
@@ -411,17 +407,5 @@ export const action = async (args: ActionFunctionArgs) => {
 
 export default function CragPage() {
   const { crag, user } = useLoaderData<CragPageData>();
-  const useV2 = useUiSurface("topos");
-
-  if (useV2) {
-    return (
-      <ToposPlaceholder
-        title={crag.name}
-        phaseLabel="Phase 1.4 · Upcoming"
-        summary={`New shell is active (${crag.sectors?.length ?? 0} sectors loaded). The rebuilt /topos/:crag page will be built in Phase 1.4.`}
-      />
-    );
-  }
-
   return <CragPageLegacy crag={crag} user={user} />;
 }

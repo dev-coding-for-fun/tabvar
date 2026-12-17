@@ -68,6 +68,25 @@ describe("resolveUiState", () => {
     expect(prodAdmin.canToggle.topos).toBe(true);
     expect(prodAdmin.canToggle.admin).toBe(true);
 
+    const prodSuper = resolveUiState({
+      request: createGetRequest("https://example.com/topos"),
+      user: createUser({ role: "super" }),
+      env: { ENVIRONMENT: "production" },
+      defaults: { ...defaults },
+    });
+    expect(prodSuper.surfaces).toEqual({
+      topos: false,
+      issues: false,
+      account: true,
+      admin: false,
+    });
+    expect(prodSuper.canToggle).toEqual({
+      topos: false,
+      issues: false,
+      account: true,
+      admin: false,
+    });
+
     const devGuest = resolveUiState({
       request: createGetRequest("https://example.com/topos"),
       user: null,

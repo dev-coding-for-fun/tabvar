@@ -182,13 +182,18 @@ export function ToposIndexLegacy({ crags: initialCrags, user }: ToposIndexLegacy
 
     const isTouchDevice = "ontouchstart" in window || navigator.maxTouchPoints > 0;
 
-    map.current = new mapboxgl.Map({
-      container: mapContainer.current,
-      style: mapboxStyleUrl,
-      center: [-115.5708, 51.1784],
-      zoom: 9,
-      cooperativeGestures: isTouchDevice,
-    });
+    try {
+      map.current = new mapboxgl.Map({
+        container: mapContainer.current,
+        style: mapboxStyleUrl,
+        center: [-115.5708, 51.1784],
+        zoom: 9,
+        cooperativeGestures: isTouchDevice,
+      });
+    } catch (error) {
+      console.error("Failed to initialize Mapbox map in ToposIndexLegacy:", error);
+      return;
+    }
 
     map.current.addControl(new mapboxgl.NavigationControl(), "top-right");
     map.current.addControl(new mapboxgl.FullscreenControl(), "bottom-right");

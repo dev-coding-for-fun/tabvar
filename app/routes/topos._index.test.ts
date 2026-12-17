@@ -14,6 +14,7 @@ import {
 const mocks = vi.hoisted(() => ({
   getDB: vi.fn(),
   getAuthenticator: vi.fn(),
+  loadToposIndexData: vi.fn(),
   slugifyUnique: vi.fn(),
   auditedWrite: vi.fn(async (_context: unknown, change: DirectWrite<unknown>) => change.write()),
   auditCreatedRows: vi.fn(),
@@ -35,6 +36,10 @@ vi.mock("~/lib/auth.server", () => ({
   getAuthenticator: mocks.getAuthenticator,
 }));
 
+vi.mock("~/lib/cragIndex.server", () => ({
+  loadToposIndexData: mocks.loadToposIndexData,
+}));
+
 vi.mock("~/lib/audit.server", () => ({
   auditedWrite: mocks.auditedWrite,
   auditCreatedRows: mocks.auditCreatedRows,
@@ -51,11 +56,14 @@ describe("topos._index loader", () => {
     vi.clearAllMocks();
   });
 
-  it("returns crags and the optional current user", async () => {
-    const crags = [{ id: 1, name: "A Crag", slug: "a-crag", latitude: null, longitude: null }];
+  it("returns enriched crag directory data and the optional current user", async () => {
+    const indexData = {
+      crags: [{ id: 1, name: "A Crag", slug: "a-crag", latitude: null, longitude: null }],
+      datedRoutes: [],
+      availableYears: [],
+    };
     const user = createUser({ role: "admin" });
-    const db = createMockDb({ select: [{ execute: crags }] });
-    mocks.getDB.mockReturnValue(db);
+    mocks.loadToposIndexData.mockResolvedValue(indexData);
     mocks.getAuthenticator.mockReturnValue({ isAuthenticated: vi.fn().mockResolvedValue(user) });
 
     const response = await loader(createRouteArgs({
@@ -64,8 +72,8 @@ describe("topos._index loader", () => {
       params: {},
     }));
 
-    expect(response).toEqual({ crags, user });
-    expect(db.selectFrom).toHaveBeenCalledWith("crag");
+    expect(response).toEqual({ ...indexData, user });
+    expect(mocks.loadToposIndexData).toHaveBeenCalledTimes(1);
   });
 });
 

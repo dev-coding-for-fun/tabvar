@@ -8,20 +8,23 @@ import {
 import { ToposIndexLegacy } from "~/legacy/views/ToposIndexLegacy";
 import { auditedWrite } from "~/lib/audit.server";
 import { getAuthenticator } from "~/lib/auth.server";
+import {
+  loadToposIndexData,
+  type ToposIndexData,
+} from "~/lib/cragIndex.server";
 import { getDB } from "~/lib/db";
 import { useUiSurface } from "~/lib/hooks/useUiSurface";
 import type { Crag, User } from "~/lib/models";
 import { publicPageMeta } from "~/lib/seo";
 import { slugifyUnique } from "~/lib/slug";
 import type { UiRouteHandle } from "~/lib/uiFlags";
-import { ToposPlaceholder } from "~/ui/features/topos/ToposPlaceholder";
+import { ToposIndexView } from "~/ui/features/topos/ToposIndexView";
 
 export const handle: UiRouteHandle = {
   uiSurface: "topos",
 };
 
-interface LoaderData {
-  crags: Crag[];
+interface LoaderData extends ToposIndexData {
   user: User | null;
 }
 
@@ -101,40 +104,37 @@ export const action: ActionFunction = async ({ context, request }) => {
 };
 
 export const loader: LoaderFunction = async ({ context, request }) => {
-  const db = getDB(context);
-  const crags = await db
-    .selectFrom("crag")
-    .select(["id", "name", "slug", "latitude", "longitude"])
-    .orderBy("name", "asc")
-    .execute();
+  const [indexData, user] = await Promise.all([
+    loadToposIndexData(context),
+    getAuthenticator(context).isAuthenticated(request),
+  ]);
 
-  const user = await getAuthenticator(context).isAuthenticated(request);
-
-  return { crags, user };
+  return { ...indexData, user };
 };
 
 export const meta: MetaFunction<typeof loader> = () => {
   return publicPageMeta({
     titlePhrase: "Topos and crags",
     description:
-      "Browse climbing crags and topos on an interactive map. TABVAR supports Alberta's climbing community with routes, sectors, and community issue reporting.",
+      "Browse climbing crags and downloadable topos on an interactive map. TABVAR supports Alberta's climbing community with routes, sectors, and community issue reporting.",
     pathname: "/topos",
   });
 };
 
 export default function RoutesIndex() {
-  const { crags, user } = useLoaderData<LoaderData>();
+  const { crags, datedRoutes, availableYears, user } =
+    useLoaderData<LoaderData>();
   const useV2 = useUiSurface("topos");
 
   if (useV2) {
     return (
-      <ToposPlaceholder
-        title="Climbing Areas (v2)"
-        phaseLabel="Phase 1.2 · Upcoming"
-        summary={`New shell is active (${crags.length} crags loaded). The rebuilt /topos map and crag directory will be built in Phase 1.2.`}
+      <ToposIndexView
+        crags={crags}
+        datedRoutes={datedRoutes}
+        availableYears={availableYears}
       />
     );
   }
 
-  return <ToposIndexLegacy crags={crags} user={user} />;
+  return <ToposIndexLegacy crags={crags as unknown as Crag[]} user={user} />;
 }
