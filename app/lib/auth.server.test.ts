@@ -173,6 +173,54 @@ describe("auth.server session helpers", () => {
     });
   });
 
+  it("omits email from the serialized session cookie and returned session user", async () => {
+    const context = createContext();
+    const user = createUser({ uid: "user-1", email: "secret@example.com", role: "member" });
+    const loginResponse = await createUserSession(
+      createGetRequest("https://example.com/login"),
+      context,
+      user,
+      "/"
+    );
+
+    const rawCookie = sessionCookieFrom(loginResponse);
+    const cookieValue = decodeURIComponent(rawCookie.slice("_session=".length));
+    const encodedPayload = cookieValue.split(".")[0];
+    const decodedPayload = Buffer.from(encodedPayload, "base64").toString("utf8");
+    expect(decodedPayload).not.toContain("secret@example.com");
+    expect(decodedPayload).not.toContain('"email"');
+
+    const sessionUser = await getSessionUser(
+      new Request("https://example.com/topos", { headers: { Cookie: rawCookie } }),
+      context
+    );
+    expect(sessionUser).toMatchObject({ uid: "user-1", role: "member" });
+    expect(sessionUser).not.toHaveProperty("email");
+  });
+
+  it("strips email when reading a legacy session cookie that still contains one", async () => {
+    const context = createContext();
+    const legacyStorage = createCookieSessionStorage({
+      cookie: {
+        name: "_session",
+        sameSite: "lax",
+        path: "/",
+        httpOnly: true,
+        secrets: [context.cloudflare.env.COOKIE_SECRET],
+      },
+    });
+    const session = await legacyStorage.getSession();
+    session.set("user", createUser({ uid: "legacy-user", email: "legacy@example.com", role: "member" }));
+    const rawCookie = (await legacyStorage.commitSession(session)).split(";")[0];
+
+    const sessionUser = await getSessionUser(
+      new Request("https://example.com/topos", { headers: { Cookie: rawCookie } }),
+      context
+    );
+    expect(sessionUser).toMatchObject({ uid: "legacy-user", role: "member" });
+    expect(sessionUser).not.toHaveProperty("email");
+  });
+
   it("destroys the session on logout", async () => {
     const context = createContext();
     const loginResponse = await createUserSession(

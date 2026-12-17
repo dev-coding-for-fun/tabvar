@@ -20,12 +20,11 @@ export async function loader({ request, context, params }: LoaderFunctionArgs) {
   if (!(await canManageDiscounts(db, user))) {
     const code = await db
       .selectFrom("user_discount_code")
-      .select(["claimed_email as claimedEmail", "claimed_uid as claimedUid"])
+      .select("claimed_uid as claimedUid")
       .where("code_key", "=", filename)
       .executeTakeFirst();
 
-    const userEmail = user.email?.trim().toLowerCase();
-    const isOwner = code && ((userEmail && code.claimedEmail === userEmail) || code.claimedUid === user.uid);
+    const isOwner = Boolean(code && code.claimedUid === user.uid);
 
     if (!isOwner) {
       throw new Response("Forbidden", { status: 403 });

@@ -49,9 +49,12 @@ describe("discount route", () => {
   });
 
   it("claims a code if eligible and user has none", async () => {
-    const user = createUser({ uid: "user-2", email: "user2@example.com" });
+    const user = createUser({ uid: "user-2", email: undefined });
     vi.spyOn(authServer, "requireUser").mockResolvedValue(user);
-    vi.spyOn(dbModule, "getDB").mockReturnValue({} as any);
+    const mockDb = createMockDb({
+      select: [{ executeTakeFirst: { email: "User2@Example.com" } }],
+    });
+    vi.spyOn(dbModule, "getDB").mockReturnValue(mockDb as any);
 
     const newCode = {
       id: 2,
@@ -63,20 +66,21 @@ describe("discount route", () => {
 
     vi.spyOn(discountsServer, "getUserDiscountCode").mockResolvedValue(null);
     vi.spyOn(discountsServer, "isUserEligibleForDiscount").mockResolvedValue(true);
-    vi.spyOn(discountsServer, "claimDiscountCode").mockResolvedValue(newCode);
+    const claimSpy = vi.spyOn(discountsServer, "claimDiscountCode").mockResolvedValue(newCode);
 
     const context = createContext();
     const request = createGetRequest("https://example.com/discount");
     const args = createRouteArgs({ request, context, params: {} });
 
     const result = await loader(args);
+    expect(claimSpy).toHaveBeenCalledWith(mockDb, "user2@example.com", "user-2");
     expect(result.code).toEqual(newCode);
     expect(result.eligible).toBe(true);
     expect(result.exhausted).toBe(false);
   });
 
   it("marks as not eligible if user does not have tag", async () => {
-    const user = createUser({ uid: "user-3", email: "user3@example.com" });
+    const user = createUser({ uid: "user-3", email: undefined });
     vi.spyOn(authServer, "requireUser").mockResolvedValue(user);
     vi.spyOn(dbModule, "getDB").mockReturnValue({} as any);
 
@@ -94,9 +98,12 @@ describe("discount route", () => {
   });
 
   it("marks as exhausted if eligible but no codes remain in pool", async () => {
-    const user = createUser({ uid: "user-4", email: "user4@example.com" });
+    const user = createUser({ uid: "user-4", email: undefined });
     vi.spyOn(authServer, "requireUser").mockResolvedValue(user);
-    vi.spyOn(dbModule, "getDB").mockReturnValue({} as any);
+    const mockDb = createMockDb({
+      select: [{ executeTakeFirst: { email: "user4@example.com" } }],
+    });
+    vi.spyOn(dbModule, "getDB").mockReturnValue(mockDb as any);
 
     vi.spyOn(discountsServer, "getUserDiscountCode").mockResolvedValue(null);
     vi.spyOn(discountsServer, "isUserEligibleForDiscount").mockResolvedValue(true);

@@ -39,6 +39,11 @@ function getSessionStorage(context: AppLoadContext) {
     });
 }
 
+function toSessionUser(user: User): User {
+    const { email: _email, ...sessionUser } = user;
+    return sessionUser;
+}
+
 export async function getSessionUser(request: Request, context: AppLoadContext): Promise<User | null> {
     const sessionStorage = getSessionStorage(context);
     const session = await sessionStorage.getSession(request.headers.get("Cookie"));
@@ -52,7 +57,7 @@ export async function getSessionUser(request: Request, context: AppLoadContext):
         }
     }
 
-    return user;
+    return toSessionUser(user);
 }
 
 async function findOrCreateGoogleUser(context: AppLoadContext, tokens: Parameters<typeof GoogleStrategy.userProfile>[0]) {
@@ -194,7 +199,7 @@ export async function createUserSession(
 ) {
     const sessionStorage = getSessionStorage(context);
     const session = await sessionStorage.getSession(request.headers.get("Cookie"));
-    session.set(SESSION_USER_KEY, user);
+    session.set(SESSION_USER_KEY, toSessionUser(user));
 
     let commitOptions: { maxAge?: number } | undefined;
     if (user.role === "admin") {

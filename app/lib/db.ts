@@ -45,16 +45,24 @@ export class HtmlDecodePlugin implements KyselyPlugin {
   }
 }
 
-export function logDatabaseEvent(event: LogEvent) {
+export function logDatabaseEvent(
+  event: LogEvent,
+  options: { includeParameters?: boolean } = {}
+) {
+  const { includeParameters = false } = options;
   if (event.level === 'query') {
-    console.log(event.query.sql)
-    console.log(event.query.parameters)
+    if (includeParameters) {
+      console.log(event.query.sql)
+      console.log(event.query.parameters)
+    }
   }
   if (event.level === 'error') {
     console.error(event.error)
     if (event.query) {
       console.error(event.query.sql)
-      console.error(event.query.parameters)
+      if (includeParameters) {
+        console.error(event.query.parameters)
+      }
     }
   }
 }
@@ -64,9 +72,10 @@ export function getDB(context: AppLoadContext) {
   if (!env.DB) {
     throw new Error("D1 database binding is not configured");
   }
+  const isDev = env.ENVIRONMENT === 'dev';
   return new Kysely<DB>({
     dialect: new D1Dialect({ database: env.DB }),
     plugins: [new HtmlDecodePlugin()],
-    log: logDatabaseEvent
+    log: (event) => logDatabaseEvent(event, { includeParameters: isDev })
   });
 }

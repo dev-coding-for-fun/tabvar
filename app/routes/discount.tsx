@@ -91,7 +91,7 @@ export async function loader(args: LoaderFunctionArgs) {
   const db = getDB(args.context);
 
   // 1. Check if user already has an assigned code
-  let code = await getUserDiscountCode(db, user.email, user.uid);
+  let code = await getUserDiscountCode(db, null, user.uid);
   let eligible = false;
   let exhausted = false;
 
@@ -99,11 +99,20 @@ export async function loader(args: LoaderFunctionArgs) {
     // 2. Check if user is eligible via user tag
     eligible = await isUserEligibleForDiscount(db, user.uid);
 
-    if (eligible && user.email) {
-      // 3. Automatically claim an available code
-      code = await claimDiscountCode(db, user.email, user.uid);
-      if (!code) {
-        exhausted = true;
+    if (eligible) {
+      const userRecord = await db
+        .selectFrom("user")
+        .select("email")
+        .where("uid", "=", user.uid)
+        .executeTakeFirst();
+      const userEmail = userRecord?.email?.trim().toLowerCase();
+
+      if (userEmail) {
+        // 3. Automatically claim an available code
+        code = await claimDiscountCode(db, userEmail, user.uid);
+        if (!code) {
+          exhausted = true;
+        }
       }
     }
   } else {

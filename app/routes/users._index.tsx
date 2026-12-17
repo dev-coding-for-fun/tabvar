@@ -182,7 +182,7 @@ export const action = async (args: ActionFunctionArgs) => {
                         .where('uid', '=', userId)
                         .execute();
                 });
-                console.log(`deleting user with email ${email}`);
+                console.log(`Deleted user with uid '${userId}'`);
             }
             return data({ success: true });
         }
@@ -433,7 +433,6 @@ export default function UsersIndex() {
                     type="submit"
                     onClick={(e) => {
                         e.stopPropagation();
-                        console.log(`clicked delete on ${record.email}`);
                     }}>
                     <IconUserMinus size={16} />
                 </ActionIcon>

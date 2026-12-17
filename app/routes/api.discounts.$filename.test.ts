@@ -114,7 +114,7 @@ describe("api.discounts.$filename", () => {
   });
 
   it("returns 200 with image response for the owner", async () => {
-    const user = createUser({ uid: "user-1", email: "user@example.com", role: "member" });
+    const user = createUser({ uid: "user-1", email: undefined, role: "member" });
     vi.spyOn(authServer, "getAuthenticator").mockReturnValue({
       isAuthenticated: vi.fn().mockResolvedValue(user),
     } as any);
@@ -123,7 +123,6 @@ describe("api.discounts.$filename", () => {
       select: [
         {
           executeTakeFirst: {
-            claimedEmail: "user@example.com",
             claimedUid: "user-1",
           },
         },

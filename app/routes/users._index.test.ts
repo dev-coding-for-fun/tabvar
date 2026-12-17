@@ -295,6 +295,7 @@ describe("users._index action", () => {
   });
 
   it("deletes a user and account-owned records in a transaction", async () => {
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
     const db = createMockDb({
       select: [{ executeTakeFirst: { email: "user2@example.com" } }],
     });
@@ -321,6 +322,9 @@ describe("users._index action", () => {
     for (const query of db.__queries) {
       expect(query.where).toHaveBeenCalledWith(expect.any(String), "=", "user-2");
     }
+    expect(logSpy).toHaveBeenCalledWith("Deleted user with uid 'user-2'");
+    expect(logSpy.mock.calls.flat().join(" ")).not.toContain("user2@example.com");
+    logSpy.mockRestore();
   });
 
   it.each([undefined, "someone@example.com"])("protects the stored account even when the posted email is %s", async (email) => {
